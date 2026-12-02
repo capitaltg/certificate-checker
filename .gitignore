@@ -39,3 +39,9 @@ out/
 .env
 
 docker-compose.override.yml
+
+# UI bundle copied in by CI / scripts/smoke-test.sh
+thea-api/src/main/resources/static/
+
+# smoke-test.sh output
+scripts/.smoke-output/

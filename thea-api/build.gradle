@@ -39,3 +39,7 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql:42.7.11'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

@@ -26,5 +26,7 @@ jobs:
           cache-dependency-path: "thea-ui/package-lock.json"
       - name: Install dependencies
         run: npm ci
+      - name: Run unit tests
+        run: npm run test:ci
       - name: Run build
         run: npm run ng build -- --aot --output-hashing all --build-optimizer --vendor-chunk

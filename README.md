@@ -9,7 +9,7 @@ Users can easily run Certificate Checker in an internal network to validate or t
 
 ## Developing Certificate Checker
 
-Certificate Checker is written using Java and Spring Boot for the back-end API and Angular 7 for the front end.
+Certificate Checker is written using Java and Spring Boot for the back-end API and Angular for the front end.
 
 ### Running Thea locally
 You can run the backend Thea API service locally by running `TheaServer.java` in Eclipse or by running `./gradlew bootRun`.  To run the front-end application locally, run `ng serve --proxy-config proxy.conf.json`.  That will start a local development server and will also proxy all requests made to `/api` to the backend service, which should now be running on port 8080.
@@ -42,6 +42,20 @@ services:
 ```
 
 Adjust the database name, username, and password to match your local Postgres.
+
+### Testing
+`scripts/smoke-test.sh` builds and tests the whole application the same way CI does, then boots the production Docker image against a throwaway Postgres database and checks the API and UI end to end. It only needs Docker, `curl` and `jq`:
+
+```
+./scripts/smoke-test.sh           # build, unit tests, boot, end-to-end checks
+./scripts/smoke-test.sh --keep    # ...and leave it running at http://localhost:18080 to click around
+./scripts/smoke-test.sh --scan    # ...and scan the image with Trivy (as CI does)
+./scripts/smoke-test.sh --no-build  # re-run the checks against the last built image
+```
+
+The end-to-end checks look up real hosts (example.com, expired.badssl.com), so they need internet access. API responses are saved to `scripts/.smoke-output/` so you can diff them between runs.
+
+To run only the unit tests: `./gradlew test` in `thea-api`, and `npm test` in `thea-ui`.
 
 ### Design
 UI design components use [Bootstrap](https://getbootstrap.com) with the Flatly theme found [here](https://bootswatch.com/flatly/).

@@ -8,7 +8,8 @@
     "test": "ng test --browsers ChromeHeadless --watch=false",
     "test:watch": "ng test",
     "lint": "ng lint",
-    "compodoc": "npx compodoc -p src/tsconfig.app.json"
+    "compodoc": "npx compodoc -p src/tsconfig.app.json",
+    "test:ci": "ng test --browsers ChromeHeadlessCI --watch=false"
   },
   "private": true,
   "dependencies": {
