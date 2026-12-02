@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { AppConfigService } from '../../services';
 
 @Component({
     selector: 'app-navbar',
     templateUrl: './app-navbar.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AppNavbarComponent implements OnInit {

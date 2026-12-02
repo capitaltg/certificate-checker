@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
+          # Angular 22 needs >= 22.22.3; don't settle for an older cached 22.x.
+          check-latest: true
           cache: "npm"
           cache-dependency-path: "thea-ui/package-lock.json"
 
@@ -36,6 +38,7 @@ jobs:
         run: |
           cd thea-ui
           npm ci
+          npm run test:ci
           npm run ng build -- --aot --output-hashing all --build-optimizer --vendor-chunk
   
       - name: Set up JDK 21
@@ -48,12 +51,13 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
   
-      - name: Assemble bootJar with bundled UI
+      # `build` runs the unit tests before packaging, so a failing test blocks publishing.
+      - name: Test and assemble bootJar with bundled UI
         run: |
           mv thea-ui/dist/static thea-ui/static
           mv thea-ui/static thea-api/src/main/resources/
           cd thea-api
-          ./gradlew bootjar --no-daemon
+          ./gradlew build --no-daemon
 
       # Build a single-arch (amd64) image locally so Trivy can scan it before we
       # publish anything. Layers are cached by the buildx builder and reused by

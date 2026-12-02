@@ -1,36 +1,42 @@
 <h2>Inspect TLS Endpoint</h2>
 
 <form (ngSubmit)="redirect()">
-    <fieldset>
-        <div class="form-group">
-            <div class="input-group mb-3">
-                    <input type="text" class="form-control" id="url" placeholder="example.com" [(ngModel)]="hostname"
-                        autofocus name="hostname">
-                <div class="input-group-append">
-                    <button type="submit" class="btn btn-default btn-outline-primary ml-1">Inspect</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <div class="custom-control custom-checkbox">
-                    <input type="checkbox" class="custom-control-input" id="hideResult" name="hideResult" [(ngModel)]="hideResult"
-                    [checked]="hideResult">
-                    <label class="custom-control-label" style="margin-left:4px;margin-bottom:8px" for="hideResult">Do not show in results</label>
-                </div>
-            </div>
+  <fieldset>
+    <div class="form-group">
+      <div class="input-group mb-3">
+        <input type="text" class="form-control" id="url" placeholder="example.com" [(ngModel)]="hostname"
+          autofocus name="hostname">
+        <div class="input-group-append">
+          <button type="submit" class="btn btn-default btn-outline-primary ml-1">Inspect</button>
         </div>
-    </fieldset>
+      </div>
+      <div class="form-group">
+        <div class="custom-control custom-checkbox">
+          <input type="checkbox" class="custom-control-input" id="hideResult" name="hideResult" [(ngModel)]="hideResult"
+            [checked]="hideResult">
+          <label class="custom-control-label" style="margin-left:4px;margin-bottom:8px" for="hideResult">Do not show in results</label>
+        </div>
+      </div>
+    </div>
+  </fieldset>
 </form>
 
-<div class="d-flex justify-content-center" *ngIf="searching">
+@if (searching) {
+  <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
-        <span class="sr-only">Loading...</span>
+      <span class="sr-only">Loading...</span>
     </div>
-</div>
-<div class="alert alert-danger" *ngIf="error">
+  </div>
+}
+@if (error) {
+  <div class="alert alert-danger">
     <strong>Warning!</strong> {{error}}
-</div>
+  </div>
+}
 
 <app-certificate-chain [chain]="chain"></app-certificate-chain>
 
-<app-recent *ngIf="!chain && !searching"></app-recent>
+@if (!chain && !searching) {
+  <app-recent></app-recent>
+}
 <br>

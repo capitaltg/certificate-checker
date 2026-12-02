@@ -1,18 +1,30 @@
 <div>
-  <div *ngIf="chain" class="text-info">Inspected {{chain.hostname}} at {{chain?.timestamp|date:'medium'}}</div>
-  <div class="alert alert-warning" *ngIf="chain?.warnings?.length > 1">
-    <strong>Warning!</strong>
-    <div *ngFor="let warning of chain?.warnings">- {{warning}}</div>
-  </div>
-  <div class="alert alert-warning"  *ngIf="chain?.warnings?.length == 1">
-    <strong>Warning!</strong> {{chain?.warnings[0]}}
-  </div>
-  <div class="alert alert-dismissible alert-success"
-    *ngIf="chain && chain?.warnings?.length==0 && getWarnings(chain?.certificates)?.length==0">
-    The certificate chain for <strong>{{chain?.hostname}}</strong> is properly configured - yay!
-    It contains the server certificate and {{chain?.certificates.length - 1}} additional certificates.
-  </div>
-  <div *ngFor="let certificate of chain?.certificates; let i = index" [attr.data-index]="i">
-    <app-certificate [certificate]="certificate" [index]="i"></app-certificate>
-  </div>
+  @if (chain) {
+    <div class="text-info">Inspected {{chain.hostname}} at {{$safeNavigationMigration(chain?.timestamp)|date:'medium'}}</div>
+  }
+  @if (chain?.warnings?.length > 1) {
+    <div class="alert alert-warning">
+      <strong>Warning!</strong>
+      @for (warning of chain?.warnings; track warning) {
+        <div>- {{warning}}</div>
+      }
+    </div>
+  }
+  @if (chain?.warnings?.length == 1) {
+    <div class="alert alert-warning" >
+      <strong>Warning!</strong> {{chain?.warnings[0]}}
+    </div>
+  }
+  @if (chain && chain?.warnings?.length==0 && getWarnings($safeNavigationMigration(chain?.certificates))?.length==0) {
+    <div class="alert alert-dismissible alert-success"
+      >
+      The certificate chain for <strong>{{chain?.hostname}}</strong> is properly configured - yay!
+      It contains the server certificate and {{chain?.certificates.length - 1}} additional certificates.
+    </div>
+  }
+  @for (certificate of chain?.certificates; track certificate; let i = $index) {
+    <div [attr.data-index]="i">
+      <app-certificate [certificate]="certificate" [index]="i"></app-certificate>
+    </div>
+  }
 </div>

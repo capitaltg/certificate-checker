@@ -1,19 +1,29 @@
 <h2>Certificate Chain History</h2>
 <h4>{{hostname}}</h4>
 
-<div *ngIf="historicalChains">
-    <div *ngIf="historicalChains?.length > 0; else noResultsMessage">
-      <ul class="list-group">
-        <li class="list-group-item show active">Date Inspected</li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" *ngFor="let histChain of historicalChains" >
-          <a routerLink="/chain/{{histChain?.certificateChainId}}">{{histChain?.timestamp|date:'medium'}}</a>
-          <code>{{histChain.certificates[0].serialNumber}}</code>
-          <div>Expires <time datetime='certificate.notAfter' title="{{histChain.certificates[0].notAfter | date:'long'}}">{{histChain.certificates[0].notAfter | date:'mediumDate'}}</time></div>
-          <span *ngIf="histChain.success" class="badge bg-success">Success</span>
-          <span *ngIf="!histChain.success" class="badge bg-warning">Warnings</span>
-        </li>
-      </ul>
-    </div>
-    <ng-template #noResultsMessage>(No results)</ng-template>
+@if (historicalChains) {
+  <div>
+    @if (historicalChains?.length > 0) {
+      <div>
+        <ul class="list-group">
+          <li class="list-group-item show active">Date Inspected</li>
+          @for (histChain of historicalChains; track histChain) {
+            <li class="list-group-item d-flex justify-content-between align-items-center" >
+              <a routerLink="/chain/{{histChain?.certificateChainId}}">{{$safeNavigationMigration(histChain?.timestamp)|date:'medium'}}</a>
+              <code>{{histChain.certificates[0].serialNumber}}</code>
+              <div>Expires <time datetime='certificate.notAfter' title="{{histChain.certificates[0].notAfter | date:'long'}}">{{histChain.certificates[0].notAfter | date:'mediumDate'}}</time></div>
+              @if (histChain.success) {
+                <span class="badge bg-success">Success</span>
+              }
+              @if (!histChain.success) {
+                <span class="badge bg-warning">Warnings</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    } @else {
+      (No results)
+    }
   </div>
-  
+}

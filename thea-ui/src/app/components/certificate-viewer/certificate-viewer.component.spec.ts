@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { CertificateViewerComponent } from './certificate-viewer.component';
 import { CertificateComponent } from '../certificate/certificate.component';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('CertificateViewerComponent', () => {
   let component: CertificateViewerComponent;
@@ -19,7 +19,7 @@ describe('CertificateViewerComponent', () => {
     ],
     imports: [NgbModule,
         RouterTestingModule],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 })
     .compileComponents();
   }));
