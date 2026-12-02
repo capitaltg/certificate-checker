@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CertificateService } from '../../services/certificate.service';
 
 @Component({
     selector: 'app-recent',
     templateUrl: './recent.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RecentComponent implements OnInit {

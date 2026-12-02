@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { CertificateService } from '../../../app/services';
 
 @Component({
     selector: 'app-trusted',
     templateUrl: './trusted.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TrustedComponent implements OnInit {

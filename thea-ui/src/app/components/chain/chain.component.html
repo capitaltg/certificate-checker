@@ -1,13 +1,17 @@
-<div class="alert alert-danger" *ngIf="error">
+@if (error) {
+  <div class="alert alert-danger">
     <strong>Warning!</strong> {{error}}
-</div>
+  </div>
+}
 
 <h2 style="width: 100%; display: flex; justify-content: space-between;">
   Certificate Chain
-  <div *ngIf="chain">
-    <button class="btn btn-outline-primary" routerLink="/{{chain.hostname}}/history">History</button>&nbsp;
-    <button class="btn btn-outline-primary" type="submit" (click)="reinspect()">Reinspect</button>
-  </div>
+  @if (chain) {
+    <div>
+      <button class="btn btn-outline-primary" routerLink="/{{chain.hostname}}/history">History</button>&nbsp;
+      <button class="btn btn-outline-primary" type="submit" (click)="reinspect()">Reinspect</button>
+    </div>
+  }
 </h2>
 
 <app-certificate-chain [chain]="chain"></app-certificate-chain>

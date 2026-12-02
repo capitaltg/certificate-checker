@@ -8,7 +8,7 @@ import { HomeComponent } from './home.component';
 import { CertificateChainComponent } from '../certificate-chain/certificate-chain.component';
 import { RecentComponent } from '../recent/recent.component';
 import { CertificateComponent } from '../certificate/certificate.component';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('HomeComponent', () => {
   let component: HomeComponent;
@@ -25,7 +25,7 @@ describe('HomeComponent', () => {
     imports: [NgbModule,
         FormsModule,
         RouterTestingModule],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 })
     .compileComponents();
   }));

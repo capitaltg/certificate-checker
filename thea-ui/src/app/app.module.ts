@@ -1,6 +1,6 @@
 import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { NgModule } from '@angular/core';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 
@@ -46,5 +46,5 @@ import { CertificateChainComponent } from './components/certificate-chain/certif
     bootstrap: [AppComponent], imports: [AppRoutingModule,
         BrowserModule,
         FormsModule,
-        NgbModule], providers: [provideHttpClient(withInterceptorsFromDi())] })
+        NgbModule], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())] })
 export class AppModule { }

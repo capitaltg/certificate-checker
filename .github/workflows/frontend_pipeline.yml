@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
+          # Angular 22 needs >= 22.22.3; don't settle for an older cached 22.x.
+          check-latest: true
           cache: "npm"
           cache-dependency-path: "thea-ui/package-lock.json"
       - name: Install dependencies

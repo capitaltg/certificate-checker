@@ -31,30 +31,32 @@
 
 
   <ul class="list-group">
-      <li class="list-group-item show active">
-          <div class="row">
-              <div class="col-sm-2 font-weight-bold">Common Name</div>
-              <div class="col-sm-4 font-weight-bold">Serial Number</div>
-              <div class="col-sm-4 font-weight-bold">SHA-1 Digest</div>
-              <div class="col-sm-2 font-weight-bold">Valid To</div>
+    <li class="list-group-item show active">
+      <div class="row">
+        <div class="col-sm-2 font-weight-bold">Common Name</div>
+        <div class="col-sm-4 font-weight-bold">Serial Number</div>
+        <div class="col-sm-4 font-weight-bold">SHA-1 Digest</div>
+        <div class="col-sm-2 font-weight-bold">Valid To</div>
+      </div>
+    </li>
+    @for (certificate of certificates; track certificate) {
+      <li class="list-group-item">
+        <div class="row">
+          <div class="col-sm-2">
+            <a routerLink="/certificate/{{certificate.sha256}}">{{certificate.commonName ? certificate.commonName : '(empty)'}}</a>
           </div>
-      </li>
-      <li class="list-group-item" *ngFor="let certificate of certificates">
-          <div class="row">
-            <div class="col-sm-2">
-                <a routerLink="/certificate/{{certificate.sha256}}">{{certificate.commonName ? certificate.commonName : '(empty)'}}</a>
-            </div>
-            <div class="col-sm-4">
-                <code>{{certificate.serialNumber}}</code>
-            </div>
-            <div class="col-sm-4">
-                <code>{{certificate.sha1}}</code>
-            </div>
-            <div class="col-sm-2">
-                <time datetime='certificate.notAfter' title="{{certificate.notAfter | date:'long'}}">{{certificate.notAfter | date:'mediumDate'}}</time>
-            </div>
+          <div class="col-sm-4">
+            <code>{{certificate.serialNumber}}</code>
           </div>
+          <div class="col-sm-4">
+            <code>{{certificate.sha1}}</code>
+          </div>
+          <div class="col-sm-2">
+            <time datetime='certificate.notAfter' title="{{certificate.notAfter | date:'long'}}">{{certificate.notAfter | date:'mediumDate'}}</time>
+          </div>
+        </div>
       </li>
+    }
   </ul>
   <br>
-</form>
+  </form>

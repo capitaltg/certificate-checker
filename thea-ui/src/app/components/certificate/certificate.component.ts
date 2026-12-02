@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnInit, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { CertificateService } from '../../../app/services';
@@ -6,6 +6,7 @@ import { CertificateService } from '../../../app/services';
 @Component({
     selector: 'app-certificate',
     templateUrl: './certificate.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CertificateComponent implements OnInit {

@@ -6,7 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChainComponent } from './chain.component';
 import { CertificateChainComponent } from '../certificate-chain/certificate-chain.component';
 import { CertificateComponent } from '../certificate/certificate.component';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('ChainComponent', () => {
   let component: ChainComponent;
@@ -21,7 +21,7 @@ describe('ChainComponent', () => {
     ],
     imports: [NgbModule,
         RouterTestingModule],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 })
     .compileComponents();
   }));
