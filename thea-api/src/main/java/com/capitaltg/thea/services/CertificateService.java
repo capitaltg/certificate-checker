@@ -299,7 +299,7 @@ public class CertificateService {
     }
 
     try {
-      var query = session.createQuery(sql);
+      var query = session.createQuery(sql, Certificate.class);
       map.forEach((k, v) -> query.setParameter(k, "%" + v.toString().toUpperCase() + "%"));
       return query.setMaxResults(20).list();
     } finally {
@@ -321,14 +321,13 @@ public class CertificateService {
 
 
   public void saveCertificate(Certificate certificate) {
-    var session = sessionFactory.openSession();
-    try {
+    try (var session = sessionFactory.openSession()) {
+      session.beginTransaction();
       Certificate existing = session.bySimpleNaturalId(Certificate.class).load(certificate.getSha256());
       if (existing == null) {
-        session.save(certificate);
+        session.persist(certificate);
       }
-    } finally {
-      session.close();
+      session.getTransaction().commit();
     }
   }
 
