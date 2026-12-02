@@ -9,6 +9,9 @@ on:
 jobs:
   build_and_push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
     steps:
       - uses: actions/checkout@v6
 
@@ -27,13 +30,6 @@ jobs:
           cache: "npm"
           cache-dependency-path: "thea-ui/package-lock.json"
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
- 
       - name: Build UI
         run: |
           cd thea-ui
@@ -81,6 +77,14 @@ jobs:
           scanners: "vuln"
         env:
           TRIVY_OFFLINE_SCAN: true
+
+      # Assume the publishing role via GitHub OIDC; no long-lived AWS keys are stored.
+      # The role ARN is a secret only to keep the account ID out of this public repo.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
 
       - name: Login to Amazon ECR
         id: login-ecr
