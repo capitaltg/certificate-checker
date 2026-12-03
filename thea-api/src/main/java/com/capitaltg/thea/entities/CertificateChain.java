@@ -9,6 +9,7 @@ import java.util.List;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -36,6 +37,10 @@ public class CertificateChain {
   @Column(length = 4000)
   @Convert(converter = ListSerializer.class)
   List<String> warnings = new ArrayList<>();
+
+  /** Null for chains checked before the post-quantum probe existed. */
+  @Embedded
+  PostQuantumResult postQuantum;
 
   boolean success;
   boolean hideResult = false;

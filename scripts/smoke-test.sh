@@ -148,6 +148,24 @@ check "POST /api/chains flags an expired certificate (expired.badssl.com)" \
 
 check "GET /api/chains/{id} returns the saved chain" \
   jq -e --arg h "$HOST" '.hostname == $h' <(save chain.json get "/api/chains/$CHAIN_ID")
+
+# Post-quantum key exchange probe (needs the internet, like the checks above).
+PQ_SANE='.postQuantum | (.status | IN("READY","PARTIAL","NOT_READY","UNKNOWN"))
+  and (.supportedGroups | type) == "array"
+  and (.tls13Supported == null or (.tls13Supported | type) == "boolean")'
+check "POST /api/chains includes a well-formed postQuantum result" \
+  jq -e "$PQ_SANE" <<<"$CHAIN"
+check "postQuantum result is stored with the chain" \
+  jq -e --argjson pq "$(jq -c .postQuantum <<<"$CHAIN")" '.postQuantum == $pq' "$OUT/chain.json"
+for PQ_HOST in cloudflare.com google.com; do
+  check "$PQ_HOST is post-quantum READY with X25519MLKEM768" \
+    jq -e '.postQuantum.status == "READY" and .postQuantum.tls13Supported == true
+      and (.postQuantum.supportedGroups | index("X25519MLKEM768"))' \
+    <(save "pq-$PQ_HOST.json" curl -sf -m 60 -X POST "$BASE/api/chains?hostname=$PQ_HOST&hideResult=true")
+done
+check "TLS 1.2-only host (tls-v1-2.badssl.com:1012) is NOT_READY" \
+  jq -e '.postQuantum.status == "NOT_READY" and .postQuantum.tls13Supported == false' \
+  <(save pq-tls12.json curl -sf -m 60 -X POST "$BASE/api/chains?hostname=tls-v1-2.badssl.com:1012&hideResult=true")
 check "GET /api/chains/recent includes $HOST" \
   jq -e --arg h "$HOST" 'any(.[]; .hostname == $h)' <(save recent.json get /api/chains/recent)
 check "GET /api/chains/historical/$HOST has history" \
