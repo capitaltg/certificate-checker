@@ -89,6 +89,22 @@ class ClientHelloBuilderTest {
     }
     assertThat(suites.subList(0, 3)).containsExactly(0x1301, 0x1302, 0x1303);
     assertThat(suites).contains(0xC02F, 0xC030, 0x009C).hasSize(3 + ClientHelloBuilder.LEGACY_CIPHER_SUITES.length);
+    // and TLS 1.2 after TLS 1.3, since some TLS 1.2 servers hang up on a ClientHello without it
+    byte[] supportedVersions = {0x00, 0x2B, 0x00, 0x05, 0x04, 0x03, 0x04, 0x03, 0x03};
+    assertThat(indexOf(record, supportedVersions)).isPositive();
+  }
+
+  private static int indexOf(byte[] haystack, byte[] needle) {
+    outer:
+    for (int i = 0; i <= haystack.length - needle.length; i++) {
+      for (int j = 0; j < needle.length; j++) {
+        if (haystack[i + j] != needle[j]) {
+          continue outer;
+        }
+      }
+      return i;
+    }
+    return -1;
   }
 
   @Test

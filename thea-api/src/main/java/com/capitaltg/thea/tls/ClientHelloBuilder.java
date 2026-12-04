@@ -52,11 +52,20 @@ public final class ClientHelloBuilder {
    * @param groups     groups to offer, most preferred first
    * @param random     32 random bytes
    * @param sessionId  legacy session id (32 bytes, for middlebox compatibility)
-   * @param offerLegacySuites also offer {@link #LEGACY_CIPHER_SUITES}
+   * @param offerLegacySuites also offer {@link #LEGACY_CIPHER_SUITES} and TLS 1.2
    * @return a complete TLS record ready to write to the socket
    */
   public static byte[] build(String serverName, List<NamedGroup> groups, byte[] random, byte[] sessionId,
       boolean offerLegacySuites) {
+    return build(serverName, groups, random, sessionId, offerLegacySuites, offerLegacySuites);
+  }
+
+  /**
+   * @param offerTls12 list TLS 1.2 in supported_versions as well as TLS 1.3
+   * @see #build(String, List, byte[], byte[], boolean)
+   */
+  public static byte[] build(String serverName, List<NamedGroup> groups, byte[] random, byte[] sessionId,
+      boolean offerLegacySuites, boolean offerTls12) {
     if (random.length != 32) {
       throw new IllegalArgumentException("random must be 32 bytes");
     }
@@ -91,9 +100,14 @@ public final class ClientHelloBuilder {
     }
     extensions.extension(EXT_SIGNATURE_ALGORITHMS, signatureAlgorithms.toByteArray());
 
+    // Some TLS 1.2 servers hang up on a ClientHello that doesn't list TLS 1.2, instead of
+    // answering. A TLS 1.3 server still has to pick 1.3.
     Writer supportedVersions = new Writer();
-    supportedVersions.u8(2);
+    supportedVersions.u8(offerTls12 ? 4 : 2);
     supportedVersions.u16(TLS_1_3);
+    if (offerTls12) {
+      supportedVersions.u16(TLS_1_2);
+    }
     extensions.extension(EXT_SUPPORTED_VERSIONS, supportedVersions.toByteArray());
 
     // psk_dhe_ke; some servers refuse a TLS 1.3 ClientHello without it.

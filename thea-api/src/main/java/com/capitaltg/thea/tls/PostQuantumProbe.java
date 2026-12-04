@@ -138,22 +138,32 @@ public class PostQuantumProbe {
     InetSocketAddress target = new InetSocketAddress(ip, address.getPort());
     String serverName = address.getHostString();
 
-    CompletableFuture<ServerResponse> preference = submit(target, serverName, PREFERENCE_GROUPS, true);
+    CompletableFuture<ServerResponse> preference = submit(target, serverName, PREFERENCE_GROUPS, true, true);
     Map<NamedGroup, CompletableFuture<ServerResponse>> perGroup = new LinkedHashMap<>();
-    PQ_GROUPS.forEach(group -> perGroup.put(group, submit(target, serverName, List.of(group), false)));
+    PQ_GROUPS.forEach(group -> perGroup.put(group, submit(target, serverName, List.of(group), false, false)));
 
     Map<NamedGroup, ServerResponse> responses = new LinkedHashMap<>();
     perGroup.forEach((group, future) -> responses.put(group, future.join()));
-    PostQuantumResult result = summarize(preference.join(), responses);
+    ServerResponse preferred = preference.join();
+    if (!isRetryRequest(preferred) && responses.values().stream().anyMatch(PostQuantumProbe::isRetryRequest)
+        && TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
+            <= overallTimeoutMillis() - probeDeadlineMillis) {
+      // A TLS 1.3 server that settled for TLS 1.2 when offered both: ask again offering only 1.3.
+      ServerResponse retried = probe(target, serverName, PREFERENCE_GROUPS, true, false);
+      if (isRetryRequest(retried)) {
+        preferred = retried;
+      }
+    }
+    PostQuantumResult result = summarize(preferred, responses);
     log.info("Post-quantum probe of {}: {} (groups {}, preferred {})", hostAndPort,
         result.getStatus(), result.getSupportedGroups(), result.getPreferredGroup());
     return result;
   }
 
   private CompletableFuture<ServerResponse> submit(InetSocketAddress target, String serverName,
-      List<NamedGroup> groups, boolean offerLegacySuites) {
-    return CompletableFuture.supplyAsync(() -> probe(target, serverName, groups, offerLegacySuites), executor)
-        .exceptionally(e -> null);
+      List<NamedGroup> groups, boolean offerLegacySuites, boolean offerTls12) {
+    return CompletableFuture.supplyAsync(() -> probe(target, serverName, groups, offerLegacySuites, offerTls12),
+        executor).exceptionally(e -> null);
   }
 
   /**
@@ -161,7 +171,7 @@ public class PostQuantumProbe {
    * (connect failure, timeout or too many probes running).
    */
   ServerResponse probe(InetSocketAddress target, String serverName, List<NamedGroup> groups,
-      boolean offerLegacySuites) {
+      boolean offerLegacySuites, boolean offerTls12) {
     long start = System.nanoTime();
     try {
       if (!permits.tryAcquire(connectTimeoutMillis, TimeUnit.MILLISECONDS)) {
@@ -178,7 +188,8 @@ public class PostQuantumProbe {
       byte[] sessionId = new byte[32];
       random.nextBytes(clientRandom);
       random.nextBytes(sessionId);
-      byte[] clientHello = ClientHelloBuilder.build(serverName, groups, clientRandom, sessionId, offerLegacySuites);
+      byte[] clientHello = ClientHelloBuilder.build(serverName, groups, clientRandom, sessionId, offerLegacySuites,
+          offerTls12);
 
       try (Socket socket = new Socket()) {
         long remaining = probeDeadlineMillis - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);

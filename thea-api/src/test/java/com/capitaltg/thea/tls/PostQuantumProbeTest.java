@@ -287,6 +287,29 @@ class PostQuantumProbeTest {
   }
 
   @Test
+  void notReadyAgainstTls12ServerThatHangsUpUnlessOfferedTls12() throws Exception {
+    // like cisco.com: no alert, it just drops a ClientHello that only lists TLS 1.3
+    try (FakeServer server = FakeServer.replying(hello -> hello.versions.contains(0x0303)
+        ? Fixtures.BADSSL_TLS12_SERVER_HELLO : null)) {
+      PostQuantumResult result = probeLocal(server);
+      assertThat(result.getStatus()).isEqualTo(PostQuantumStatus.NOT_READY);
+      assertThat(result.getTls13Supported()).isFalse();
+    }
+  }
+
+  @Test
+  void asksAgainWithOnlyTls13WhenATls13ServerSettlesForTls12() throws Exception {
+    // offered both versions, it picks 1.2, though it answers 1.3-only offers with a retry request
+    try (FakeServer server = FakeServer.replying(hello -> hello.versions.contains(0x0303)
+        ? Fixtures.BADSSL_TLS12_SERVER_HELLO : Fixtures.helloRetryRequest(hello.sessionId, 0x1301, hello.groups.get(0)))) {
+      PostQuantumResult result = probeLocal(server);
+      assertThat(result.getStatus()).isEqualTo(PostQuantumStatus.READY);
+      assertThat(result.getTls13Supported()).isTrue();
+      assertThat(result.getPreferredGroup()).isEqualTo("X25519MLKEM768");
+    }
+  }
+
+  @Test
   void notReadyAgainstServerThatClosesOnPostQuantumOffers() throws Exception {
     try (FakeServer server = FakeServer.replying((sid, groups) -> groups.contains(0x001D)
         ? Fixtures.helloRetryRequest(sid, 0x1301, 0x001D)
@@ -307,7 +330,7 @@ class PostQuantumProbeTest {
 
   @Test
   void unknownAgainstServerThatResetsConnections() throws Exception {
-    try (FakeServer server = FakeServer.replying(null)) {
+    try (FakeServer server = FakeServer.replying(hello -> null)) {
       PostQuantumResult result = probeLocal(server);
       assertThat(result.getStatus()).isEqualTo(PostQuantumStatus.UNKNOWN);
       assertThat(result.getTls13Supported()).isNull();
@@ -377,14 +400,20 @@ class PostQuantumProbeTest {
 
     /** @param reply builds the reply from the ClientHello's session id and groups; null resets */
     static FakeServer replying(BiFunction<byte[], List<Integer>, byte[]> reply) throws IOException {
+      return replying(hello -> reply == null ? null : reply.apply(hello.sessionId, hello.groups));
+    }
+
+    /** @param reply builds the reply from the ClientHello; a null reply resets */
+    static FakeServer replying(java.util.function.Function<ClientHello, byte[]> reply) throws IOException {
       return new FakeServer(client -> {
         ClientHello hello = ClientHello.read(client.getInputStream());
-        if (reply == null) {
+        byte[] answer = reply.apply(hello);
+        if (answer == null) {
           client.setSoLinger(true, 0);  // close with RST
           return;
         }
         OutputStream out = client.getOutputStream();
-        out.write(reply.apply(hello.sessionId, hello.groups));
+        out.write(answer);
         out.flush();
       });
     }
@@ -459,7 +488,7 @@ class PostQuantumProbeTest {
   }
 
   /** Just enough ClientHello parsing for the fake server. */
-  private record ClientHello(byte[] sessionId, List<Integer> groups) {
+  private record ClientHello(byte[] sessionId, List<Integer> groups, List<Integer> versions) {
     static ClientHello read(InputStream in) throws IOException {
       byte[] header = in.readNBytes(5);
       int length = ((header[3] & 0xFF) << 8) | (header[4] & 0xFF);
@@ -474,6 +503,7 @@ class PostQuantumProbeTest {
       int extensionsLength = buf.getShort() & 0xFFFF;
       int end = buf.position() + extensionsLength;
       List<Integer> groups = new ArrayList<>();
+      List<Integer> versions = new ArrayList<>();
       while (buf.position() < end) {
         int type = buf.getShort() & 0xFFFF;
         int extLength = buf.getShort() & 0xFFFF;
@@ -482,11 +512,16 @@ class PostQuantumProbeTest {
           for (int i = 0; i < count; i++) {
             groups.add(buf.getShort() & 0xFFFF);
           }
+        } else if (type == 0x002B) {
+          int count = (buf.get() & 0xFF) / 2;
+          for (int i = 0; i < count; i++) {
+            versions.add(buf.getShort() & 0xFFFF);
+          }
         } else {
           buf.position(buf.position() + extLength);
         }
       }
-      return new ClientHello(sessionId, groups);
+      return new ClientHello(sessionId, groups, versions);
     }
   }
 }
