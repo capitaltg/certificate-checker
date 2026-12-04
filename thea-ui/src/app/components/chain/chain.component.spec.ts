@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { ChainComponent } from './chain.component';
 import { CertificateChainComponent } from '../certificate-chain/certificate-chain.component';
+import { QuantumReadinessComponent } from '../quantum-readiness/quantum-readiness.component';
 import { CertificateComponent } from '../certificate/certificate.component';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
@@ -17,6 +18,7 @@ describe('ChainComponent', () => {
     declarations: [
         ChainComponent,
         CertificateChainComponent,
+        QuantumReadinessComponent,
         CertificateComponent
     ],
     imports: [NgbModule,

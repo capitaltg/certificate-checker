@@ -51,7 +51,13 @@
     title="{{certificate.notAfter | date:'long'}}">{{certificate.notAfter | date:'longDate'}}</time></span>
   </div>
   <div class="col-sm-2 font-weight-bold">Key</div>
-  <div class="col-sm-4">{{certificate.keyType}} ({{certificate.keyLength}} bit)</div>
+  <div class="col-sm-4">
+    @if (certificate.keyCurve) {
+      {{certificate.keyType}} {{certificate.keyCurve}}
+    } @else {
+      {{certificate.keyType}} ({{certificate.keyLength}} bit)
+    }
+  </div>
 </div>
 </li>
 <li class="list-group-item">

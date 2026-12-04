@@ -204,6 +204,12 @@ check "browser renders the home page" \
 CHAIN_PAGE=$(render "/chain/$CHAIN_ID")
 check "browser renders the $HOST chain page with its issuer ($ISSUER)" \
   grep -qiF "${ISSUER_SHA:-<no issuer in API response>}" <<<"$CHAIN_PAGE"
+check "browser renders the quantum readiness card" \
+  grep -q 'data-test="pq-row"' <<<"$CHAIN_PAGE"
+if jq -e 'any(.notices[]?; .code == "CHROME_P256_CA_DISTRUST")' <<<"$CHAIN" >/dev/null; then
+  check "browser shows the Chrome P-256 CA notice in the card" \
+    grep -q 'Action needed' <<<"$CHAIN_PAGE"
+fi
 
 if $SCAN; then
   bold "Trivy scan (HIGH/CRITICAL with a fix available)"
