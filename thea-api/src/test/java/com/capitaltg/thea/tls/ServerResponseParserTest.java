@@ -74,6 +74,17 @@ class ServerResponseParserTest {
   }
 
   @Test
+  void treatsADowngradedServerHelloAsUnexpected() throws IOException {
+    // a TLS 1.3 server that negotiated TLS 1.2 marks the end of its random with DOWNGRD\x01
+    String random = "11".repeat(24) + "444f574e47524401";
+    assertThat(parse(hex("160303002a" + "02000026" + "0303" + random + "00" + "c02f" + "00")).kind())
+        .isEqualTo(Kind.UNEXPECTED);
+    String older = "11".repeat(24) + "444f574e47524400";
+    assertThat(parse(hex("160303002a" + "02000026" + "0303" + older + "00" + "c02f" + "00")).kind())
+        .isEqualTo(Kind.UNEXPECTED);
+  }
+
+  @Test
   void reassemblesHelloRetryRequestSplitAcrossRecords() throws IOException {
     byte[] whole = Fixtures.CLOUDFLARE_HRR_X25519MLKEM768;
     byte[] message = Arrays.copyOfRange(whole, 5, 5 + 0x58);

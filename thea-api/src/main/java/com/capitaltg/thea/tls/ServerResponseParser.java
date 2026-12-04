@@ -98,6 +98,15 @@ public final class ServerResponseParser {
    * Parses a ServerHello body (without the 4-byte handshake header). Anything malformed, including
    * duplicate extensions or trailing bytes, gives UNEXPECTED so it never counts as evidence.
    */
+  /** The last 8 bytes of a ServerHello.random from a TLS 1.3 server that negotiated TLS 1.2 or older. */
+  private static final byte[] DOWNGRADE_TLS12 = {0x44, 0x4F, 0x57, 0x4E, 0x47, 0x52, 0x44, 0x01};
+  private static final byte[] DOWNGRADE_TLS11 = {0x44, 0x4F, 0x57, 0x4E, 0x47, 0x52, 0x44, 0x00};
+
+  private static boolean isDowngrade(byte[] random) {
+    byte[] tail = Arrays.copyOfRange(random, 24, 32);
+    return Arrays.equals(tail, DOWNGRADE_TLS12) || Arrays.equals(tail, DOWNGRADE_TLS11);
+  }
+
   static ServerResponse parseServerHello(byte[] body) {
     try {
       ByteBuffer buf = ByteBuffer.wrap(body);
@@ -112,6 +121,10 @@ public final class ServerResponseParser {
       int cipherSuite = buf.getShort() & 0xFFFF;
       int compression = buf.get() & 0xFF;
       boolean retryRequest = Arrays.equals(random, HELLO_RETRY_REQUEST_RANDOM);
+      if (!retryRequest && isDowngrade(random)) {
+        // A TLS 1.3 server answering with an older version (RFC 8446, 4.1.3): proves nothing.
+        return unexpected();
+      }
       if (compression != 0 || legacyVersion < 0x0301 || legacyVersion > ClientHelloBuilder.TLS_1_2
           || (retryRequest && legacyVersion != ClientHelloBuilder.TLS_1_2)) {
         return unexpected();
