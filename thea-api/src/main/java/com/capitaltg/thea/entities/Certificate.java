@@ -27,12 +27,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
 import org.apache.commons.codec.binary.StringUtils;
 import org.apache.commons.codec.binary.Base64;
 
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
+import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.asn1.x509.AuthorityKeyIdentifier;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
@@ -44,6 +49,17 @@ import org.hibernate.annotations.NaturalId;
 @Setter
 @Table(name = "Certificate")
 public class Certificate {
+
+  public static final String CURVE_P256 = "P-256";
+
+  @Transient
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private transient String keyCurve;
+  @Transient
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private transient boolean keyCurveResolved;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -103,7 +119,7 @@ public class Certificate {
     } else if (certificate.getPublicKey() instanceof ECPublicKey) {
       ECPublicKey ecPublicKey = (ECPublicKey) certificate.getPublicKey();
       this.keyType = "ECPublicKey";
-      this.keyLength = (ecPublicKey.getEncoded().length - 1) / 2 * 8;
+      this.keyLength = ecPublicKey.getParams().getOrder().bitLength();
     }
 
     byte[] data = certificate.getEncoded();
@@ -138,6 +154,55 @@ public class Certificate {
           .collect(Collectors.toList());
     } else {
       subjectAlternativeNames = new ArrayList<>();
+    }
+  }
+
+  /**
+   * The named curve of an EC public key (e.g. "P-256"), the curve's OID for other curves, or null
+   * for non-EC keys. Worked out from the stored certificate, so it is there for old results too.
+   */
+  public String getKeyCurve() {
+    if (!keyCurveResolved) {
+      keyCurve = parseKeyCurve();
+      keyCurveResolved = true;
+    }
+    return keyCurve;
+  }
+
+  /** The key size; for EC keys the curve's, since rows saved before it was fixed hold a wrong one. */
+  public Integer getKeyLength() {
+    String curve = getKeyCurve();
+    if (CURVE_P256.equals(curve)) {
+      return 256;
+    } else if ("P-384".equals(curve)) {
+      return 384;
+    } else if ("P-521".equals(curve)) {
+      return 521;
+    }
+    return keyLength;
+  }
+
+  private String parseKeyCurve() {
+    if (base64Encoding == null) {
+      return null;
+    }
+    try {
+      var algorithm = new X509CertificateHolder(Base64.decodeBase64(base64Encoding))
+          .getSubjectPublicKeyInfo().getAlgorithm();
+      if (!X9ObjectIdentifiers.id_ecPublicKey.equals(algorithm.getAlgorithm())
+          || !(algorithm.getParameters() instanceof ASN1ObjectIdentifier curve)) {
+        return null;
+      }
+      if (SECObjectIdentifiers.secp256r1.equals(curve)) {
+        return CURVE_P256;
+      } else if (SECObjectIdentifiers.secp384r1.equals(curve)) {
+        return "P-384";
+      } else if (SECObjectIdentifiers.secp521r1.equals(curve)) {
+        return "P-521";
+      }
+      return curve.getId();
+    } catch (IOException | RuntimeException e) {
+      return null;
     }
   }
 

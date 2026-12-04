@@ -142,6 +142,14 @@ LEAF=$(jq -r '.certificates[0].sha256 // empty' <<<"$CHAIN")
 check "chain timestamp and cert dates are ISO strings" \
   jq -e '(.timestamp | type) == "string" and (.certificates[0].notAfter | type) == "string"' <<<"$CHAIN"
 
+# The Chrome P-256 CA notice must agree with the CA keys in the chain, whatever CA the host uses
+# today. (The served chain usually leaves out the root, which the API looks up, so a notice with
+# no P-256 CA in the response is possible; for a well-formed chain, a P-256 CA without one is not.)
+P256_RULE='(.notices | type) == "array" and .caKeysChecked == true
+  and (any(.certificates[1:][]; .certificateAuthority and .keyCurve == "P-256")
+       <= any(.notices[]; .code == "CHROME_P256_CA_DISTRUST"))'
+check "$HOST gets the Chrome P-256 CA notice when a CA in its chain has a P-256 key" \
+  jq -e "$P256_RULE" <<<"$CHAIN"
 check "POST /api/chains flags an expired certificate (expired.badssl.com)" \
   jq -e '.success == false and any(.warnings[]; test("expired"; "i"))' \
   <(save check-expired.json curl -sf -m 60 -X POST "$BASE/api/chains?hostname=expired.badssl.com")
@@ -193,8 +201,9 @@ ISSUER=$(jq -r '.certificates[1].commonName // empty' <<<"$CHAIN")
 ISSUER_SHA=$(jq -r '.certificates[1].sha256 // empty' <<<"$CHAIN")
 check "browser renders the home page" \
   grep -q 'Inspect TLS Endpoint' <(render /home)
+CHAIN_PAGE=$(render "/chain/$CHAIN_ID")
 check "browser renders the $HOST chain page with its issuer ($ISSUER)" \
-  grep -qiF "${ISSUER_SHA:-<no issuer in API response>}" <(render "/chain/$CHAIN_ID")
+  grep -qiF "${ISSUER_SHA:-<no issuer in API response>}" <<<"$CHAIN_PAGE"
 
 if $SCAN; then
   bold "Trivy scan (HIGH/CRITICAL with a fix available)"

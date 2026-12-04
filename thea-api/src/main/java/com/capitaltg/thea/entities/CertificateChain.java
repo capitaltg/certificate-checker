@@ -1,6 +1,9 @@
 package com.capitaltg.thea.entities;
 
+import com.capitaltg.thea.notices.ChainNotice;
+import com.capitaltg.thea.notices.ChromeP256CaDistrust;
 import com.capitaltg.thea.util.ListSerializer;
+
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -48,5 +51,18 @@ public class CertificateChain {
   @JoinTable
   @ManyToMany(fetch=FetchType.EAGER, cascade = CascadeType.ALL)
   List<Certificate> certificates;
+
+  /** Advice that does not fail the check. Worked out on read, so old results get it too. */
+  public List<ChainNotice> getNotices() {
+    return ChromeP256CaDistrust.check(certificates).stream().toList();
+  }
+
+  /**
+   * True when the chain leads to a trusted root, so its CA keys were checked even if the chain
+   * failed for another reason, such as the server sending its root.
+   */
+  public boolean isCaKeysChecked() {
+    return ChromeP256CaDistrust.canCheck(certificates);
+  }
 
 }
