@@ -7,7 +7,9 @@ import com.capitaltg.thea.certificates.GullibleTrustManager;
 import com.capitaltg.thea.certificates.TrustAnchorManager;
 import com.capitaltg.thea.entities.Certificate;
 import com.capitaltg.thea.entities.CertificateChain;
+import com.capitaltg.thea.entities.PostQuantumResult;
 import com.capitaltg.thea.repositories.CertificateChainRepository;
+import com.capitaltg.thea.tls.PostQuantumProbe;
 // import com.google.common.base.Preconditions;
 
 import java.io.IOException;
@@ -43,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 import jakarta.annotation.PostConstruct;
@@ -78,6 +81,9 @@ public class CertificateService {
   @Autowired
   CertificateChainValidator validator;
 
+  @Autowired
+  PostQuantumProbe postQuantumProbe;
+
   TrustAnchorManager trustAnchorManager = TrustAnchorManager.singleton();
 
   CertificateService() {
@@ -86,6 +92,7 @@ public class CertificateService {
   }
 
   public CertificateChain checkCertificateChain(String hostname, boolean hideResult) {
+    CompletableFuture<PostQuantumResult> postQuantum = null;
     try {
       CertPathBuilder certPathBuilder = CertPathBuilder.getInstance("PKIX");
       PKIXRevocationChecker revocationChecker = (PKIXRevocationChecker) certPathBuilder.getRevocationChecker();
@@ -123,6 +130,9 @@ public class CertificateService {
 
       try {
         connection.connect();
+        // Started once our own handshake is done, so its extra connections can't get in the way
+        // of it; it runs while the chain is validated and checked for revocation.
+        postQuantum = postQuantumProbe.probeAsync(hostname);
         CertPathValidator validator = CertPathValidator.getInstance("PKIX");
         CertPath certPath = CertificateFactory.getInstance("X.509")
             .generateCertPath(gullibleTrustManager.getServerCertificates());
@@ -155,6 +165,11 @@ public class CertificateService {
         log.error("Failed to connect to " + hostname, e);
       }
 
+      // The handshake failed after we saw the certificates (e.g. an untrusted chain): probe anyway.
+      if (postQuantum == null && !gullibleTrustManager.getServerCertificates().isEmpty()) {
+        postQuantum = postQuantumProbe.probeAsync(hostname);
+      }
+
       CertificateChain chain = new CertificateChain();
       chain.setHostname(hostname);
       chain.setCertificates(gullibleTrustManager.getServerCertificates().stream()
@@ -163,6 +178,7 @@ public class CertificateService {
 
       if (!chain.getCertificates().isEmpty()) {
         validator.validateCertificateChain(chain);
+        chain.setPostQuantum(postQuantumProbe.await(postQuantum));
         chain.getWarnings().addAll(warnings);
         List<String> allWarnings = chain.getCertificates()
           .stream()

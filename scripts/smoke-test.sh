@@ -142,12 +142,38 @@ LEAF=$(jq -r '.certificates[0].sha256 // empty' <<<"$CHAIN")
 check "chain timestamp and cert dates are ISO strings" \
   jq -e '(.timestamp | type) == "string" and (.certificates[0].notAfter | type) == "string"' <<<"$CHAIN"
 
+# The Chrome P-256 CA notice must agree with the CA keys in the chain, whatever CA the host uses
+# today. (The served chain usually leaves out the root, which the API looks up, so a notice with
+# no P-256 CA in the response is possible; for a well-formed chain, a P-256 CA without one is not.)
+P256_RULE='(.notices | type) == "array" and .caKeysChecked == true
+  and (any(.certificates[1:][]; .certificateAuthority and .keyCurve == "P-256")
+       <= any(.notices[]; .code == "CHROME_P256_CA_DISTRUST"))'
+check "$HOST gets the Chrome P-256 CA notice when a CA in its chain has a P-256 key" \
+  jq -e "$P256_RULE" <<<"$CHAIN"
 check "POST /api/chains flags an expired certificate (expired.badssl.com)" \
   jq -e '.success == false and any(.warnings[]; test("expired"; "i"))' \
   <(save check-expired.json curl -sf -m 60 -X POST "$BASE/api/chains?hostname=expired.badssl.com")
 
 check "GET /api/chains/{id} returns the saved chain" \
   jq -e --arg h "$HOST" '.hostname == $h' <(save chain.json get "/api/chains/$CHAIN_ID")
+
+# Post-quantum key exchange probe (needs the internet, like the checks above).
+PQ_SANE='.postQuantum | (.status | IN("READY","PARTIAL","NOT_READY","UNKNOWN"))
+  and (.supportedGroups | type) == "array"
+  and (.tls13Supported == null or (.tls13Supported | type) == "boolean")'
+check "POST /api/chains includes a well-formed postQuantum result" \
+  jq -e "$PQ_SANE" <<<"$CHAIN"
+check "postQuantum result is stored with the chain" \
+  jq -e --argjson pq "$(jq -c .postQuantum <<<"$CHAIN")" '.postQuantum == $pq' "$OUT/chain.json"
+for PQ_HOST in cloudflare.com google.com; do
+  check "$PQ_HOST is post-quantum READY with X25519MLKEM768" \
+    jq -e '.postQuantum.status == "READY" and .postQuantum.tls13Supported == true
+      and (.postQuantum.supportedGroups | index("X25519MLKEM768"))' \
+    <(save "pq-$PQ_HOST.json" curl -sf -m 60 -X POST "$BASE/api/chains?hostname=$PQ_HOST&hideResult=true")
+done
+check "TLS 1.2-only host (tls-v1-2.badssl.com:1012) is NOT_READY" \
+  jq -e '.postQuantum.status == "NOT_READY" and .postQuantum.tls13Supported == false' \
+  <(save pq-tls12.json curl -sf -m 60 -X POST "$BASE/api/chains?hostname=tls-v1-2.badssl.com:1012&hideResult=true")
 check "GET /api/chains/recent includes $HOST" \
   jq -e --arg h "$HOST" 'any(.[]; .hostname == $h)' <(save recent.json get /api/chains/recent)
 check "GET /api/chains/historical/$HOST has history" \
@@ -175,8 +201,15 @@ ISSUER=$(jq -r '.certificates[1].commonName // empty' <<<"$CHAIN")
 ISSUER_SHA=$(jq -r '.certificates[1].sha256 // empty' <<<"$CHAIN")
 check "browser renders the home page" \
   grep -q 'Inspect TLS Endpoint' <(render /home)
+CHAIN_PAGE=$(render "/chain/$CHAIN_ID")
 check "browser renders the $HOST chain page with its issuer ($ISSUER)" \
-  grep -qiF "${ISSUER_SHA:-<no issuer in API response>}" <(render "/chain/$CHAIN_ID")
+  grep -qiF "${ISSUER_SHA:-<no issuer in API response>}" <<<"$CHAIN_PAGE"
+check "browser renders the quantum readiness card" \
+  grep -q 'data-test="pq-row"' <<<"$CHAIN_PAGE"
+if jq -e 'any(.notices[]?; .code == "CHROME_P256_CA_DISTRUST")' <<<"$CHAIN" >/dev/null; then
+  check "browser shows the Chrome P-256 CA notice in the card" \
+    grep -q 'Action needed' <<<"$CHAIN_PAGE"
+fi
 
 if $SCAN; then
   bold "Trivy scan (HIGH/CRITICAL with a fix available)"

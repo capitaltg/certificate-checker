@@ -22,6 +22,7 @@
       It contains the server certificate and {{chain?.certificates.length - 1}} additional certificates.
     </div>
   }
+  <app-quantum-readiness [chain]="chain"></app-quantum-readiness>
   @for (certificate of chain?.certificates; track certificate; let i = $index) {
     <div [attr.data-index]="i">
       <app-certificate [certificate]="certificate" [index]="i"></app-certificate>

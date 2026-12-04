@@ -7,6 +7,7 @@ export { CertificateViewerComponent } from './certificate-viewer/certificate-vie
 export { HistoryComponent } from './history/history.component';
 export { HomeComponent } from './home/home.component';
 export { ProfileComponent } from './profile/profile.component';
+export { QuantumReadinessComponent } from './quantum-readiness/quantum-readiness.component';
 export { RecentComponent } from './recent/recent.component';
 export { ReportsComponent } from './reports/reports.component';
 export { SearchComponent } from './search/search.component';

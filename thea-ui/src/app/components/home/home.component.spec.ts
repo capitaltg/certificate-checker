@@ -6,6 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { HomeComponent } from './home.component';
 import { CertificateChainComponent } from '../certificate-chain/certificate-chain.component';
+import { QuantumReadinessComponent } from '../quantum-readiness/quantum-readiness.component';
 import { RecentComponent } from '../recent/recent.component';
 import { CertificateComponent } from '../certificate/certificate.component';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
@@ -19,6 +20,7 @@ describe('HomeComponent', () => {
     declarations: [
         HomeComponent,
         CertificateChainComponent,
+        QuantumReadinessComponent,
         CertificateComponent,
         RecentComponent,
     ],
