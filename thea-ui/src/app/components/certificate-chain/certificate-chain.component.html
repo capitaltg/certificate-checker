@@ -18,8 +18,8 @@
   @if (chain && chain?.warnings?.length==0 && getWarnings($safeNavigationMigration(chain?.certificates))?.length==0) {
     <div class="alert alert-dismissible alert-success"
       >
-      The certificate chain for <strong>{{chain?.hostname}}</strong> is properly configured - yay!
-      It contains the server certificate and {{chain?.certificates.length - 1}} additional certificates.
+      The certificate chain for <strong>{{chain?.hostname}}</strong> is properly configured.
+      It contains {{describeContents(chain.certificates)}}.
     </div>
   }
   <app-quantum-readiness [chain]="chain"></app-quantum-readiness>
