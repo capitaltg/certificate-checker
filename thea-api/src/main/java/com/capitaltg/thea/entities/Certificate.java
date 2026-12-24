@@ -134,8 +134,9 @@ public class Certificate {
       var value = extensions.getExtensionParsedValue(Extension.authorityKeyIdentifier);
       if (value != null) {
         AuthorityKeyIdentifier aki = AuthorityKeyIdentifier.getInstance(value.toASN1Primitive().getEncoded());
+        // Null when the extension names the issuer and serial number instead of a key identifier.
         byte[] keyIdentifier = aki.getKeyIdentifier();
-        authorityKeyIdentifier = hexify(keyIdentifier);
+        authorityKeyIdentifier = keyIdentifier == null ? null : hexify(keyIdentifier);
       }
 
       value = extensions.getExtensionParsedValue(Extension.basicConstraints);
