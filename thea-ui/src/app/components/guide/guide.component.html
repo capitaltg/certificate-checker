@@ -1,0 +1,276 @@
+<h2>Certificate guide</h2>
+
+<p class="lead">
+  What certificate chains and trust anchors are, how a client decides to trust a server, and what each finding
+  from Certificate Checker means and how to fix it.
+</p>
+
+<nav class="card mb-4" aria-label="On this page">
+  <div class="card-body py-2">
+    <strong class="me-2">On this page:</strong>
+    <a routerLink="." fragment="certificates">Certificates</a> ·
+    <a routerLink="." fragment="chains">Chains</a> ·
+    <a routerLink="." fragment="trust-anchors">Trust anchors</a> ·
+    <a routerLink="." fragment="verification">How a chain is checked</a> ·
+    <a routerLink="." fragment="what-to-send">What a server should send</a> ·
+    <a routerLink="." fragment="findings">Findings</a> ·
+    <a routerLink="." fragment="quantum">Quantum readiness</a> ·
+    <a routerLink="." fragment="glossary">Glossary</a>
+  </div>
+</nav>
+
+<section id="certificates" class="mb-5">
+  <h3>Certificates</h3>
+  <p>
+    A certificate ties a public key to a name. A certificate authority (CA) checks that whoever asked for it
+    controls the name, then signs the certificate with its own key. Anyone who trusts the CA can check that
+    signature and so trust the name and key in the certificate.
+  </p>
+  <p>Each certificate has, among other things:</p>
+  <dl class="row">
+    <dt class="col-sm-3">Subject</dt>
+    <dd class="col-sm-9">Who the certificate is for, as a distinguished name (Subject DN), e.g.
+      <code>CN=www.example.com, O=Example Inc</code>.</dd>
+    <dt class="col-sm-3">Issuer</dt>
+    <dd class="col-sm-9">The CA that signed it (Issuer DN). In a self-signed certificate it is the same as the
+      subject.</dd>
+    <dt class="col-sm-3">Subject alternative names</dt>
+    <dd class="col-sm-9">The host names the certificate is valid for. Clients match the host they connect to
+      against this list.</dd>
+    <dt class="col-sm-3">Validity</dt>
+    <dd class="col-sm-9">The dates it can be used between.</dd>
+    <dt class="col-sm-3">Key identifiers</dt>
+    <dd class="col-sm-9">The subject key identifier (SKI) names this certificate's own key. The authority key
+      identifier (AKI) names the key of the CA that signed it. Clients find a certificate's issuer by its issuer name
+      and use these identifiers to pick the right one; the signature check is the actual proof. Certificate Checker
+      matches chains by these identifiers.</dd>
+  </dl>
+</section>
+
+<section id="chains" class="mb-5">
+  <h3>Certificate chains</h3>
+  <p>
+    Root CAs rarely sign server certificates directly. They keep their keys offline and sign a few
+    intermediate CAs, which do the day-to-day signing. So a server's certificate links up to a root through one
+    or more intermediates: that path is the chain. Certificate Checker labels each certificate in a chain with
+    its role:
+  </p>
+
+  <div class="row g-4 align-items-center mb-3" data-test="chain-diagram">
+    <div class="col-md-7">
+      <div class="small text-muted mb-1">Sent by the server</div>
+      <div class="border rounded p-2">
+        <div class="card border-primary">
+          <div class="card-body py-2">
+            <span class="badge bg-secondary">End entity</span>
+            <div><strong>www.example.com</strong></div>
+            <div class="small">Issuer: Example Issuing CA</div>
+          </div>
+        </div>
+        <div class="text-center text-muted small my-1">&#8595; signed by</div>
+        <div class="card border-primary">
+          <div class="card-body py-2">
+            <span class="badge bg-secondary">Intermediate CA</span>
+            <div><strong>Example Issuing CA</strong></div>
+            <div class="small">Issuer: Example Root CA</div>
+          </div>
+        </div>
+      </div>
+      <div class="text-center text-muted small my-1">&#8595; signed by</div>
+      <div class="card border-info">
+        <div class="card-body py-2">
+          <span class="badge bg-info">Trusted anchor certificate</span>
+          <div><strong>Example Root CA</strong></div>
+          <div class="small">Issuer: Example Root CA (itself)</div>
+        </div>
+      </div>
+      <div class="small text-muted mt-1">Already in the client's trust store</div>
+    </div>
+    <div class="col-md-5">
+      <dl>
+        <dt>End entity</dt>
+        <dd>The server's own certificate, always the first one sent. It holds the host names and the key the server
+          uses in the handshake.</dd>
+        <dt>Intermediate CA</dt>
+        <dd>A CA certificate between the server's certificate and the root. There can be more than one.</dd>
+        <dt>Root CA</dt>
+        <dd>A self-signed CA certificate at the top of the chain. Clients trust it because it is in their trust
+          store, not because of anything in the chain. When the root is one Certificate Checker trusts, it is
+          labelled <span class="badge bg-info">Trusted anchor certificate</span> instead.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="trust-anchors" class="mb-5">
+  <h3>Trust anchors and trust stores</h3>
+  <p>
+    A <strong>trust anchor</strong> is a certificate a client trusts without checking anything above it, almost
+    always a root CA. A <strong>trust store</strong> is the set of trust anchors a client ships with or is set up
+    with. Trust has to start somewhere, and that is where.
+  </p>
+  <p>
+    Certificate Checker marks a certificate that is in its trust store with the
+    <span class="badge bg-info">Trusted anchor certificate</span> label. The certificates it trusts are listed
+    on the <a routerLink="/trusted">Trusted</a> page.
+  </p>
+  <p>Different clients use different trust stores, which explains many "works for me" problems:</p>
+  <ul>
+    <li>Browsers use their own store or the operating system's.</li>
+    <li>Java uses the <code>cacerts</code> file of the JRE it runs on, unless the application sets its own.</li>
+    <li>Python, Node.js, curl and others may each bring their own bundle.</li>
+    <li>A private or internal CA is in none of these until someone adds it.</li>
+  </ul>
+  <p>
+    Certificate Checker uses the default trust store of the Java runtime it runs on, unless it was set up with its
+    own. So its results can differ from a browser's, e.g. for a root that browsers trust but Java doesn't.
+  </p>
+  <div class="alert alert-info">
+    <strong>Why a site can work in a browser but fail elsewhere.</strong>
+    When a server leaves out an intermediate, Chrome, Edge and Safari download it from the address in the
+    certificate (its AIA extension), and Firefox ships a list of known intermediates. Java, curl, Python and most
+    other clients do neither, so they fail with an error such as
+    <em>unable to find valid certification path</em> or <em>unable to get local issuer certificate</em>.
+    Fix it on the server by sending the intermediates, not on each client.
+  </div>
+</section>
+
+<section id="verification" class="mb-5">
+  <h3>How a client checks a chain</h3>
+  <p>During the TLS handshake the server sends its chain. The client then:</p>
+  <ol>
+    <li><strong>Builds a path.</strong> Starting from the server's certificate, it finds each issuer by name
+      and key identifier, among the certificates sent and in its trust store, until it reaches a trust anchor.</li>
+    <li><strong>Checks each signature</strong> along the path with the issuer's public key.</li>
+    <li><strong>Checks dates.</strong> Every certificate on the path must be valid now.</li>
+    <li><strong>Checks the host name</strong> against the server certificate's subject alternative names.</li>
+    <li><strong>May check revocation</strong>: whether the CA has withdrawn the certificate, through OCSP or a
+      certificate revocation list (CRL). Certificate Checker checks this for the server certificate only.</li>
+  </ol>
+  <p>If any step fails, the connection fails.</p>
+  <p>
+    Certificate Checker does not repeat every one of these steps. It connects, which checks the host name and
+    the TLS settings, and checks the server certificate for revocation. It then runs its own checks on the chain:
+    that the key identifiers link up to a trusted root, and that no certificate is expired, missing SANs, signed
+    with SHA-1 or repeated. It does not report, for example, a bad signature or a certificate whose start date is
+    still in the future. Clients also differ in their trust stores and settings, so a clean result is a strong
+    sign, not a guarantee for every client.
+  </p>
+</section>
+
+<section id="what-to-send" class="mb-5">
+  <h3>What a server should send</h3>
+  <p>
+    The server certificate first, then each intermediate in order, each one followed by its issuer. Leave out
+    the root: the client must already have it, and a root that it doesn't already trust won't help. Most
+    servers read this from a single PEM file:
+  </p>
+  <pre class="border rounded p-3 bg-light"><code>-----BEGIN CERTIFICATE-----
+(server certificate for www.example.com)
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+(Example Issuing CA, which signed the one above)
+-----END CERTIFICATE-----</code></pre>
+  <p>
+    CAs usually provide this as <code>fullchain.pem</code> or a server certificate plus a
+    <code>ca-bundle</code> to append. In Certificate Checker, <em>Save Certificate Chain</em> in the Actions menu on
+    a certificate's page downloads the intermediates for it, without the certificate itself or the root: the part to
+    append after the server certificate.
+  </p>
+</section>
+
+<section id="findings" class="mb-5">
+  <h3>Findings</h3>
+  <p>
+    When everything checks out, Certificate Checker says the chain is properly configured. Otherwise it shows one
+    or more of the messages below. Where a message includes a host name or other detail, it is shown here
+    as <code>…</code>.
+  </p>
+  @for (group of groups; track group.id) {
+    <h4 [id]="group.id" class="mt-4">{{ group.title }}</h4>
+    <p class="text-muted">{{ group.intro }}</p>
+    <div class="list-group mb-3">
+      @for (finding of group.findings; track finding.message) {
+        <div class="list-group-item" data-test="finding">
+          <div class="fw-bold mb-1" data-test="finding-message">{{ finding.message }}</div>
+          <div><span class="fw-semibold">What it means:</span> {{ finding.meaning }}</div>
+          <div><span class="fw-semibold">How to fix it:</span> {{ finding.fix }}</div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section id="quantum" class="mb-5">
+  <h3>Quantum readiness</h3>
+  <p>
+    The Quantum readiness card is separate from the findings: it doesn't make a chain fail, but it shows how
+    ready the server is for changes that are coming.
+  </p>
+  <h4 class="mt-3">Key exchange</h4>
+  <p>
+    A future quantum computer could decrypt traffic recorded today. Post-quantum key exchange, such as
+    <code>X25519MLKEM768</code>, prevents that. It needs TLS 1.3 and depends on the server's TLS settings, not
+    its certificate.
+  </p>
+  <dl class="row">
+    <dt class="col-sm-3"><span class="badge bg-success text-black">Ready</span></dt>
+    <dd class="col-sm-9">The server picks a post-quantum group when a client offers one, and supports
+      <code>X25519MLKEM768</code>, the one browsers use.</dd>
+    <dt class="col-sm-3"><span class="badge bg-warning text-black">Limited</span></dt>
+    <dd class="col-sm-9">It supports a post-quantum group, but not <code>X25519MLKEM768</code>, the one browsers
+      use, so browsers still get classic key exchange.</dd>
+    <dt class="col-sm-3"><span class="badge bg-warning text-black">Partial</span></dt>
+    <dd class="col-sm-9">It supports a post-quantum group but prefers a classic one, so clients may not get the
+      protection.</dd>
+    <dt class="col-sm-3"><span class="badge bg-danger text-black">Not ready</span></dt>
+    <dd class="col-sm-9">No TLS 1.3, or none of the post-quantum groups checked. Upgrading the TLS library or
+      server software and enabling TLS 1.3 is usually the fix.</dd>
+    <dt class="col-sm-3"><span class="badge bg-secondary text-black">Unknown</span></dt>
+    <dd class="col-sm-9">The check couldn't get a clear answer.</dd>
+  </dl>
+  <h4 class="mt-3">CA keys</h4>
+  <p>
+    Chrome plans to stop trusting, from March 15, 2027, certificates that chain to a public CA with an ECDSA
+    P-256 key. Only the CA certificates count, including a root the server didn't send, not the server's own key,
+    and only for chains that lead to a root in the checker's trust store. When the checker can't follow the chain
+    to such a root, or can't read a CA's key, the CA keys row is left out: that means unknown, not clear.
+  </p>
+  <dl class="row">
+    <dt class="col-sm-3"><span class="badge bg-warning text-black">Action needed</span></dt>
+    <dd class="col-sm-9">A CA in the chain uses a P-256 key. Replace the certificate with one from a CA that
+      doesn't.</dd>
+    <dt class="col-sm-3"><span class="badge bg-success text-black">Not affected</span></dt>
+    <dd class="col-sm-9">No CA in the chain uses a P-256 key.</dd>
+  </dl>
+</section>
+
+<section id="glossary" class="mb-5">
+  <h3>Glossary</h3>
+  <dl class="row">
+    <dt class="col-sm-3">CA</dt>
+    <dd class="col-sm-9">Certificate authority: an organization, or a key it holds, that signs certificates.</dd>
+    <dt class="col-sm-3">DN</dt>
+    <dd class="col-sm-9">Distinguished name: a structured name such as <code>CN=…, O=…, C=US</code>.
+      <code>CN</code> is the common name.</dd>
+    <dt class="col-sm-3">SAN</dt>
+    <dd class="col-sm-9">Subject alternative name: a host name (or IP address) the certificate is valid for.</dd>
+    <dt class="col-sm-3">SKI / AKI</dt>
+    <dd class="col-sm-9">Subject key identifier and authority key identifier, which name a certificate's own key
+      and its issuer's key. On a certificate's page, <em>find</em> next to the AKI searches for its issuer.</dd>
+    <dt class="col-sm-3">Self-signed</dt>
+    <dd class="col-sm-9">Signed with its own key, so subject and issuer are the same. Roots are self-signed; a
+      self-signed server certificate is only trusted by clients that were given it directly.</dd>
+    <dt class="col-sm-3">PEM</dt>
+    <dd class="col-sm-9">The text format of a certificate, between <code>BEGIN CERTIFICATE</code> and
+      <code>END CERTIFICATE</code> lines.</dd>
+    <dt class="col-sm-3">SHA-1 / MD5 hash</dt>
+    <dd class="col-sm-9">Fingerprints of the whole certificate, handy to tell two certificates apart. They are not
+      the same as the signature algorithm.</dd>
+    <dt class="col-sm-3">OCSP / CRL</dt>
+    <dd class="col-sm-9">The two ways a client asks whether a certificate has been revoked.</dd>
+    <dt class="col-sm-3">SNI</dt>
+    <dd class="col-sm-9">Server name indication: the host name a client sends at the start of the handshake, so
+      one server can pick the right certificate for many names.</dd>
+  </dl>
+</section>

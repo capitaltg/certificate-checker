@@ -8,11 +8,13 @@
       @for (warning of chain?.warnings; track warning) {
         <div>- {{warning}}</div>
       }
+      <div class="mt-1"><a routerLink="/guide" fragment="findings" data-test="findings-help">What do these findings mean?</a></div>
     </div>
   }
   @if (chain?.warnings?.length == 1) {
     <div class="alert alert-warning" >
       <strong>Warning!</strong> {{chain?.warnings[0]}}
+      <div class="mt-1"><a routerLink="/guide" fragment="findings" data-test="findings-help">What does this finding mean?</a></div>
     </div>
   }
   @if (chain && chain?.warnings?.length==0 && getWarnings($safeNavigationMigration(chain?.certificates))?.length==0) {
@@ -21,6 +23,10 @@
       The certificate chain for <strong>{{chain?.hostname}}</strong> is properly configured.
       It contains {{describeContents(chain.certificates)}}.
     </div>
+  }
+  @if (chain && !chain.warnings?.length && getWarnings(chain.certificates ?? []).length) {
+    <div class="mb-2"><a routerLink="/guide" fragment="certificate-findings" data-test="findings-help">What do the red
+      labels mean?</a></div>
   }
   <app-quantum-readiness [chain]="chain"></app-quantum-readiness>
   @for (certificate of chain?.certificates; track certificate; let i = $index) {

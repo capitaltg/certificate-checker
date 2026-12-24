@@ -59,6 +59,22 @@ describe('CertificateChainComponent', () => {
     expect(el.querySelector('.alert-success')).toBeNull();
   });
 
+  it('links warnings to their explanations in the guide', () => {
+    component.chain = { ...chainWith([]), warnings: ['Chain contains duplicate certificates'] };
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-test="findings-help"]');
+    expect(link.getAttribute('href')).toBe('/guide#findings');
+  });
+
+  it('links certificate labels to the guide when the chain itself has no warnings', () => {
+    const chain = chainWith([]);
+    chain.certificates[0].warnings = ['Certificate does not contain any subject alternative names'];
+    component.chain = chain;
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-test="findings-help"]');
+    expect(link.getAttribute('href')).toBe('/guide#certificate-findings');
+  });
+
   it('shows the curve of EC keys instead of their bit length', () => {
     component.chain = chainWith([]);
     fixture.detectChanges();
