@@ -39,6 +39,8 @@ public class TrustAnchorManager {
     subjectKeyIdentifiers = getAllTrustedAnchors()
       .stream()
       .map(certificate -> CertificateUtil.getSubjectKeyIdentifier(certificate))
+      // A root without one must not match certificates that lack an identifier.
+      .filter(Objects::nonNull)
       .collect(Collectors.toList());
     } catch (Exception e) {
       log.error("Failed to initialize", e);

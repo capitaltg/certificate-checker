@@ -34,9 +34,10 @@ export const FINDING_GROUPS: FindingGroup[] = [
       {
         message: 'Invalid certificate chain; mismatched subject and authority key identifiers',
         meaning: 'For some certificate in the chain, the next one\'s subject key identifier does not match its '
-          + 'authority key identifier, so it does not look like its issuer. Usually the certificates are in the '
+          + 'authority key identifier, so it does not look like its issuer. (If either of those identifiers is '
+          + 'missing, issuer and subject names are compared instead.) Usually the certificates are in the '
           + 'wrong order, or one is the wrong intermediate, such as an old one from before the CA changed it. A '
-          + 'certificate without an authority key identifier, a duplicated certificate or an extra unrelated one can also cause it.',
+          + 'duplicated certificate or an extra unrelated one can also cause it.',
         fix: 'If "Chain contains duplicate certificates" is also shown, fix that first. Send the certificates in order: server certificate first, then the CA that issued it, then that CA\'s '
           + 'issuer. Use the intermediate bundle that came with this certificate, not one saved from an earlier '
           + 'one.',
