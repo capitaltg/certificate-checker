@@ -9,6 +9,8 @@
         }
         &nbsp;@if (certificate.trusted) {
         <span class="badge bg-info float">Trusted anchor certificate</span>
+      } @else {
+        <span class="badge bg-secondary float">{{chainRole()}}</span>
       }
     </span>
     <a routerLink="/certificate/{{certificate.sha256}}">View</a>

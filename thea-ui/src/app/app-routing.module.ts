@@ -6,6 +6,7 @@ import {
   CallbackComponent,
   ChainComponent,
   CertificateViewerComponent,
+  GuideComponent,
   HistoryComponent,
   HomeComponent,
   ProfileComponent,
@@ -19,6 +20,7 @@ const routes: Routes = [
   { path: 'callback', component: CallbackComponent },
   { path: 'chain/:certificateChainId', component: ChainComponent },
   { path: 'certificate/:certificateId', component: CertificateViewerComponent },
+  { path: 'guide', component: GuideComponent },
   { path: 'home', component: HomeComponent },
   { path: ':hostname/history', component: HistoryComponent },
   { path: 'profile', component: ProfileComponent },
@@ -30,7 +32,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule.forRoot(routes, { anchorScrolling: 'enabled' })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

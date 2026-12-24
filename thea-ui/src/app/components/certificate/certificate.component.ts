@@ -2,6 +2,7 @@ import { Component, Input, OnInit, SimpleChanges, ChangeDetectionStrategy } from
 import { Router } from '@angular/router';
 
 import { CertificateService } from '../../../app/services';
+import { chainRole } from './chain-role';
 
 @Component({
     selector: 'app-certificate',
@@ -33,6 +34,10 @@ export class CertificateComponent implements OnInit {
 
   isExpired(date): boolean {
     return Date.parse(date) < Date.now();
+  }
+
+  chainRole(): string {
+    return chainRole(this.certificate, this.index);
   }
 
   getSimilar(sha256) {
