@@ -287,7 +287,11 @@ public class CertificateService {
         if (existing == null) {
           session.persist(certificate);
           existing = session.bySimpleNaturalId(Certificate.class).load(certificate.getSha256());
-        } else if (existing.getBase64Encoding() == null && certificate.getBase64Encoding() != null) {
+        } else {
+          // Some checks depend on the date (e.g. expiring soon), so keep the warnings from this scan.
+          existing.setWarnings(certificate.getWarnings());
+        }
+        if (existing.getBase64Encoding() == null && certificate.getBase64Encoding() != null) {
           // Some old rows lack the certificate itself, so nothing that needs it (the download, the
           // key's curve) works for them. Fill it in from the copy the server just sent.
           existing.setBase64Encoding(certificate.getBase64Encoding());

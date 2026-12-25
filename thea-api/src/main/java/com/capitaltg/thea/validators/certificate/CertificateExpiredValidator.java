@@ -14,7 +14,7 @@ public class CertificateExpiredValidator implements CertificateValidator {
   }
 
   @Override
-  public String getMessage() {
+  public String getMessage(Certificate certificate) {
     return "Certificate is expired";
   }
 

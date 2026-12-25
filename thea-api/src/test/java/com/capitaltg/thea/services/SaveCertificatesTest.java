@@ -76,6 +76,23 @@ class SaveCertificatesTest {
     assertThat(load(fresh.getSha256()).getBase64Encoding()).isNotEqualTo("not used");
   }
 
+  // Warnings such as "expires in 10 days" depend on the date, so a re-scan must not show the first scan's.
+  @Test
+  void keepsTheWarningsOfTheLatestScan() throws Exception {
+    X509Certificate ecRoot = selfSignedP256("Rescanned CA");
+    Certificate first = new Certificate(ecRoot);
+    first.setWarnings(new ArrayList<>(List.of("Certificate expires in 20 days")));
+    service.saveThem(chainOf(first));
+
+    Certificate second = new Certificate(ecRoot);
+    second.setWarnings(new ArrayList<>(List.of("Certificate expires in 10 days")));
+    CertificateChain chain = chainOf(second);
+    service.saveThem(chain);
+
+    assertThat(chain.getCertificates().get(0).getWarnings()).containsExactly("Certificate expires in 10 days");
+    assertThat(load(second.getSha256()).getWarnings()).containsExactly("Certificate expires in 10 days");
+  }
+
   private static CertificateChain chainOf(Certificate certificate) {
     CertificateChain chain = new CertificateChain();
     chain.setHostname("save.example");

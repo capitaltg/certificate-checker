@@ -11,7 +11,7 @@ public class MissingSANValidator implements CertificateValidator {
   }
 
   @Override
-  public String getMessage() {
+  public String getMessage(Certificate certificate) {
     return "Certificate does not contain any subject alternative names";
   }
 

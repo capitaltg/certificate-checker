@@ -73,6 +73,12 @@ public final class ChromeP256CaDistrust {
     return Optional.of(new ChainNotice(CODE, message, LINK));
   }
 
+  /** True when the server's certificate has a path to a trust anchor in the trust store. */
+  public static boolean reachesTrustAnchor(List<Certificate> certificates) {
+    return !isEmpty(certificates)
+        && !trustedIssuers(certificates, TrustAnchorManager.singleton()::findTrustedAnchor).isEmpty();
+  }
+
   /**
    * The CAs on every path from the server's certificate to a trust anchor, following each
    * certificate's authority key identifier. A browser may build any of these paths (e.g. through a

@@ -99,11 +99,39 @@ export const FINDING_GROUPS: FindingGroup[] = [
           + 'itself (its issuer is a different CA), keep it.',
       },
       {
-        message: 'Certificate uses weak SHA1 algorithm for signing',
-        meaning: 'The certificate is signed with SHA-1 and RSA. SHA-1 collisions can be produced, which makes '
-          + 'such signatures forgeable, and browsers no longer accept them on server or intermediate certificates. A root\'s own signature is never '
-          + 'checked, so on a root this does not matter.',
+        message: 'Certificate is signed with weak algorithm …',
+        meaning: 'The certificate is signed with SHA-1, MD5 or MD2 (e.g. SHA1withRSA or SHA1withECDSA). Collisions '
+          + 'can be produced for these hashes, which makes such signatures forgeable, and browsers no longer accept '
+          + 'them on server or intermediate certificates. A root\'s own signature is never checked, so on a root '
+          + 'this does not matter. Older results show this as "Certificate uses weak SHA1 algorithm for signing".',
         fix: 'Reissue it with a SHA-256 or stronger signature. If it is the root, just remove it from the chain.',
+      },
+      {
+        message: 'Certificate uses weak … key',
+        meaning: 'The certificate\'s key is an RSA key under 2048 bits or an EC key under 256 bits. Keys that short '
+          + 'can be broken, and CAs and browsers no longer accept them.',
+        fix: 'Generate a new key of at least 2048-bit RSA or P-256 EC, and reissue the certificate with it.',
+      },
+      {
+        message: 'Certificate expires in …',
+        meaning: 'The server certificate has less than 30 days or a quarter of its lifetime left, whichever is '
+          + 'shorter. Automated renewal (e.g. Let\'s Encrypt at 30 days left on a 90-day certificate) normally '
+          + 'happens before that, so this usually means renewal has failed, or a manual renewal is due.',
+        fix: 'Renew the certificate and install it. If renewal is automated, check why it did not run.',
+      },
+      {
+        message: 'Certificate is not yet valid',
+        meaning: 'The certificate\'s start date is in the future, so clients reject it until then. Usually a new '
+          + 'certificate was installed too early, or the clock on the machine that made it was wrong.',
+        fix: 'Wait until the start date, or put back the previous certificate until then.',
+      },
+      {
+        message: 'Certificate is valid for … days, longer than the …-day limit for certificates issued on or after …',
+        meaning: 'The server certificate lasts longer than the CA/Browser Forum allows for a certificate issued '
+          + 'when it was: 398 days from September 2020, 200 days from March 15, 2026, 100 days from March 15, '
+          + '2027 and 47 days from March 15, 2029. Browsers reject a publicly trusted certificate that breaks the '
+          + 'limit. Private CAs are not bound by it, so it is only checked for chains that reach a trusted root.',
+        fix: 'Reissue the certificate with a shorter validity period, and automate renewal if you have not.',
       },
     ],
   },
