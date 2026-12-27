@@ -151,9 +151,9 @@
   <p>
     Certificate Checker does not repeat every one of these steps. It connects, which checks the host name and
     the TLS settings, and checks the server certificate for revocation. It then runs its own checks on the chain:
-    that the key identifiers link up to a trusted root, and that no certificate is expired, missing SANs, signed
-    with SHA-1 or repeated. It does not report, for example, a bad signature or a certificate whose start date is
-    still in the future. Clients also differ in their trust stores and settings, so a clean result is a strong
+    that the key identifiers link up to a trusted root, and that no certificate is expired or not yet valid,
+    missing SANs, signed with a weak algorithm, using a weak key, or repeated. It also warns before the server
+    certificate expires. It does not report, for example, a bad signature. Clients also differ in their trust stores and settings, so a clean result is a strong
     sign, not a guarantee for every client.
   </p>
 </section>

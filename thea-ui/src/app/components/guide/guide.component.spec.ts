@@ -43,8 +43,22 @@ describe('GuideComponent', () => {
       'Certificate is expired',
       'Certificate does not contain any subject alternative names',
       'Certificate is a self-signed trust anchor',
-      'Certificate uses weak SHA1 algorithm for signing',
+      'Certificate is not yet valid',
     ].forEach(m => expect(messages).toContain(m));
+  });
+
+  // Messages with a detail in them, as the API reports them; "…" in the guide stands for the detail.
+  it('matches the messages of checks that name a detail', () => {
+    const patterns = FINDING_GROUPS.flatMap(g => g.findings).map(f => f.message)
+      .filter(m => m.includes('…'))
+      .map(m => new RegExp('^' + m.split('…').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$'));
+    [
+      'Certificate is signed with weak algorithm SHA1withECDSA',
+      'Certificate uses weak 1024-bit RSA key',
+      'Certificate expires in 12 days',
+      'Certificate expires in less than a day',
+      'Certificate is valid for 365 days, longer than the 200-day limit for certificates issued on or after March 15, 2026',
+    ].forEach(m => expect(patterns.some(p => p.test(m))).withContext(m).toBeTrue());
   });
 
   it('has a section for each entry in the table of contents', () => {

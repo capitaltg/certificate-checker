@@ -13,7 +13,7 @@ public class SelfSignedTrustAnchorValidator implements CertificateValidator {
   }
 
   @Override
-  public String getMessage() {
+  public String getMessage(Certificate certificate) {
     return "Certificate is a self-signed trust anchor";
   }
 
